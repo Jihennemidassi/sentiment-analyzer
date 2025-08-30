@@ -15,13 +15,33 @@ nltk.download('movie_reviews')
 fileids = movie_reviews.fileids()
 documents = [(movie_reviews.raw(f), movie_reviews.categories(f)[0]) for f in fileids]
 random.shuffle(documents)
-texts = [t for t, label in documents]
+texts = [preprocess(t) for t, label in documents]
 labels = [label for t, label in documents]
 
 # 3) split
 X_train, X_test, y_train, y_test = train_test_split(
     texts, labels, test_size=0.2, random_state=42, stratify=labels
 )
+
+from nltk.tokenize import word_tokenize
+from nltk.stem import WordNetLemmatizer
+import re
+
+lemmatizer = WordNetLemmatizer()
+
+def preprocess(text):
+    """
+    - Lowercase
+    - Remove non-alphabetic characters
+    - Tokenize
+    - Lemmatize
+    - Return cleaned text as string
+    """
+    text = text.lower()  # lowercase
+    text = re.sub(r'[^a-z\s]', '', text)  # remove punctuation/numbers
+    tokens = word_tokenize(text)  # split into words
+    tokens = [lemmatizer.lemmatize(t) for t in tokens]  # lemmatize
+    return ' '.join(tokens)
 
 # 4) vectorize
 vectorizer = TfidfVectorizer(stop_words='english', max_df=0.8, ngram_range=(1,2))
@@ -40,3 +60,7 @@ print(classification_report(y_test, y_pred))
 # 7) save model + vectorizer
 joblib.dump((vectorizer, clf), "sentiment_model.joblib")
 print("Saved model to sentiment_model.joblib")
+
+
+
+
